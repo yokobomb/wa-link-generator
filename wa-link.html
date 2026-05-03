@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Link Generator</title>
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .btn-primary {
+      background-color: #0769FF;
+    }
+    .btn-primary:hover {
+      background-color: #0658d8;
+    }
+    .btn-primary:active {
+      background-color: #054bb7;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <div class="max-w-2xl mx-auto px-4 py-10">
+    <!-- Header -->
+    <header class="mb-8 text-center">
+      <h1 class="text-3xl font-bold text-slate-900">WhatsApp Link Generator</h1>
+    </header>
+
+    <!-- Card -->
+    <main class="bg-white rounded-xl shadow-md p-6 space-y-6">
+      <!-- Input: Nomor -->
+      <div class="space-y-2">
+        <label for="phone" class="block text-sm font-medium text-slate-700">
+          Nomor WhatsApp (format internasional)
+        </label>
+        <input
+          id="phone"
+          type="text"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Contoh: 6281234567890"
+        />
+        <p class="text-xs text-slate-500">
+          Gunakan hanya angka, tanpa tanda +, spasi, atau 0 di depan (gunakan 62 untuk Indonesia).
+        </p>
+      </div>
+
+      <!-- Input: Pesan -->
+      <div class="space-y-2">
+        <label for="message" class="block text-sm font-medium text-slate-700">
+          Pesan otomatis (opsional)
+        </label>
+        <textarea
+          id="message"
+          rows="3"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Halo, saya tertarik dengan produk/jasa Anda..."
+        ></textarea>
+        <p class="text-xs text-slate-500">
+          Jika dikosongkan, link hanya akan membuka chat tanpa pesan awal.
+        </p>
+      </div>
+
+      <!-- Tombol Generate -->
+      <div class="flex items-center gap-3">
+        <button
+          id="generateBtn"
+          class="btn-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          Generate Link
+        </button>
+        <span id="statusText" class="text-xs text-slate-500"></span>
+      </div>
+
+      <!-- Hasil -->
+      <section id="resultSection" class="space-y-3 hidden">
+        <h2 class="text-sm font-semibold text-slate-700">Hasil Link:</h2>
+
+        <!-- Output Link -->
+        <div class="flex flex-col gap-2">
+          <div class="flex gap-2">
+            <input
+              id="resultLink"
+              type="text"
+              readonly
+              class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:outline-none"
+            />
+            <button
+              id="copyBtn"
+              class="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Copy
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button
+              id="openBtn"
+              class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
+            >
+              Buka di WhatsApp
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 text-center text-xs text-slate-500">
+      Built with love by Hay Digital
+    </footer>
+  </div>
+
+  <!-- Script -->
+  <script>
+    const phoneInput = document.getElementById('phone');
+    const messageInput = document.getElementById('message');
+    const generateBtn = document.getElementById('generateBtn');
+    const resultSection = document.getElementById('resultSection');
+    const resultLinkInput = document.getElementById('resultLink');
+    const copyBtn = document.getElementById('copyBtn');
+    const openBtn = document.getElementById('openBtn');
+    const statusText = document.getElementById('statusText');
+
+    let currentLink = '';
+
+    function showStatus(message, type = 'info') {
+      statusText.textContent = message;
+      statusText.classList.remove('text-red-500', 'text-emerald-600', 'text-slate-500');
+
+      if (type === 'error') {
+        statusText.classList.add('text-red-500');
+      } else if (type === 'success') {
+        statusText.classList.add('text-emerald-600');
+      } else {
+        statusText.classList.add('text-slate-500');
+      }
+    }
+
+    function generateWaLink() {
+      let phone = phoneInput.value.trim();
+
+      phone = phone.replace(/[^0-9]/g, '');
+
+      if (!phone) {
+        showStatus('Nomor WhatsApp tidak boleh kosong.', 'error');
+        resultSection.classList.add('hidden');
+        currentLink = '';
+        return;
+      }
+
+      if (phone.length < 8) {
+        showStatus('Nomor terlalu pendek. Pastikan format internasional (contoh: 62812...).', 'error');
+        resultSection.classList.add('hidden');
+        currentLink = '';
+        return;
+      }
+
+      const message = messageInput.value.trim();
+      let url = 'https://wa.me/' + phone;
+
+      if (message) {
+        const encoded = encodeURIComponent(message);
+        url += '?text=' + encoded;
+      }
+
+      currentLink = url;
+      resultLinkInput.value = url;
+      resultSection.classList.remove('hidden');
+      showStatus('Link berhasil dibuat.', 'success');
+    }
+
+    async function copyLink() {
+      if (!currentLink) {
+        showStatus('Generate dulu sebelum copy.', 'error');
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(currentLink);
+        } else {
+          resultLinkInput.select();
+          document.execCommand('copy');
+        }
+        showStatus('Berhasil di-copy.', 'success');
+      } catch (err) {
+        showStatus('Gagal menyalin. Copy manual.', 'error');
+      }
+    }
+
+    function openWhatsApp() {
+      if (!currentLink) {
+        showStatus('Generate dulu sebelum membuka link.', 'error');
+        return;
+      }
+      window.open(currentLink, '_blank');
+    }
+
+    generateBtn.addEventListener('click', generateWaLink);
+    copyBtn.addEventListener('click', copyLink);
+    openBtn.addEventListener('click', openWhatsApp);
+
+    phoneInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        generateWaLink();
+      }
+    });
+
+    messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        generateWaLink();
+      }
+    });
+  </script>
+</body>
+</html>
